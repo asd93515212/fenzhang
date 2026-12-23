@@ -67,7 +67,7 @@ input,select{width:100%;font:inherit;font-size:18px;padding:11px 12px;border-rad
 <div class="rec"><label for="real" id="rl" style="margin-top:0">帳戶實際餘額</label><input id="real" type="number" inputmode="decimal" placeholder="輸入銀行 App 上的金額"><div id="diff" style="margin-top:8px;color:var(--mu)"></div></div>
 <h2>最近紀錄</h2>
 <div class="log" id="log"></div>
-<div id="rst" hidden><h2>每月入帳統計（小卡／書籍）</h2><div class="rec"><div class="mnav" style="margin:0 0 10px"><button id="rmp" aria-label="上個月">‹</button><b id="rml"></b><button id="rmn" aria-label="下個月">›</button></div><div id="rbody"></div></div></div></div>
+<div id="rst" hidden><h2 id="rh"></h2><div class="rec"><div class="mnav" style="margin:0 0 10px"><button id="rmp" aria-label="上個月">‹</button><b id="rml"></b><button id="rmn" aria-label="下個月">›</button></div><div id="rbody"></div></div></div></div>
 <section id="cc" hidden>
 <div class="mnav"><button id="mp" aria-label="上個月">‹</button><b id="ml"></b><button id="mn" aria-label="下個月">›</button></div>
 <div class="total"><small>目前未還總額（所有月份累計）</small><b id="ot"></b><small id="ct"></small></div>
@@ -106,7 +106,7 @@ function split(a,amt){var o={};
  if(a=='twd'){o.buy=Math.round(amt*.4);o.self=Math.round(amt*.3);o.card=amt-o.buy-o.self}
  else{o.keep=r2(amt*rate/100);var rest=amt-o.keep;o.reserve=r2(rest*.05);var rem=r2(rest-o.reserve);o.live=r2(rem*lv/100);o.stock=r2(rem-o.live)}
  return o}
-function render(){$('t-cc').setAttribute('aria-selected',A=='cc');$('bank').hidden=A=='cc';$('cc').hidden=A!='cc';if(A=='cc'){$('t-twd').setAttribute('aria-selected','false');$('t-rmb').setAttribute('aria-selected','false');renderCC();return}$('rst').hidden=A!='rmb';if(A=='rmb')rmStat();
+function render(){$('t-cc').setAttribute('aria-selected',A=='cc');$('bank').hidden=A=='cc';$('cc').hidden=A!='cc';if(A=='cc'){$('t-twd').setAttribute('aria-selected','false');$('t-rmb').setAttribute('aria-selected','false');renderCC();return}$('rst').hidden=false;rmStat();
  $('t-twd').setAttribute('aria-selected',A=='twd');$('t-rmb').setAttribute('aria-selected',A=='rmb');
  var fl='<button data-c="all" aria-pressed="'+(F[A]=='all')+'">全部</button>';CH[A].forEach(function(c){fl+='<button data-c="'+c[0]+'" aria-pressed="'+(F[A]==c[0])+'">'+c[1]+'</button>'});$('fl').innerHTML=fl;$('rl').textContent=F[A]=='all'?'全部合計的實際餘額':cn(A,F[A])+'帳戶的實際餘額';$('tl').textContent=(A=='twd'?'台幣':'人民幣')+(F[A]=='all'?'總額':'・'+cn(A,F[A]));$('tv').textContent=fmt(total(A));
  var t=total(A),V=vals(A),bar='',g='';
@@ -142,7 +142,7 @@ function commit(){var a=parseFloat($('amt').value);if(!(a>0)){$('amt').focus();r
  var c=$('chs').value,d=new Date(),mo=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2),ds=(d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
  if(mode=='in'){var o=split(A,a);for(var k in o)S.bal[A][c][k]=r2(S.bal[A][c][k]+o[k]);
   S.log.unshift({a:A,c:c,mo:mo,cat:A=='rmb'?(rate==1?'card':'book'):'',t:'入帳・'+cn(A,c),v:a,d:ds+(A=='rmb'?'・'+(rate==1?'小卡':'書籍')+'・留存 '+rate+'%・活存 '+lv+'%':'・40/30/30')});S.pref.rate=rate;S.pref.live=lv;(S.pref.ch=S.pref.ch||{})[A]=c}
- else{var w=$('wl').value,sg=mode=='adj'?dir:-1;S.bal[A][c][w]=r2(S.bal[A][c][w]+sg*a);var nm=N[A].filter(function(x){return x[0]==w})[0][1];S.log.unshift({a:A,c:c,t:(mode=='adj'?'調整・':'支出・')+nm,v:sg*a,d:ds+'・'+cn(A,c)+(mode=='adj'&&$('nt').value?'・'+$('nt').value.replace(/[<>&]/g,''):'')})}
+ else{var w=$('wl').value,sg=mode=='adj'?dir:-1;S.bal[A][c][w]=r2(S.bal[A][c][w]+sg*a);var nm=N[A].filter(function(x){return x[0]==w})[0][1];S.log.unshift({a:A,c:c,mo:mo,t:(mode=='adj'?'調整・':'支出・')+nm,v:sg*a,d:ds+'・'+cn(A,c)+(mode=='adj'&&$('nt').value?'・'+$('nt').value.replace(/[<>&]/g,''):'')})}
  save();$('dlg').close();render()}
 var CARDS=[['cathay','國泰','--c1'],['mega','兆豐','--c2'],['taishin','台新','--c3'],['esun','玉山','--c4']],CATS=['餐飲','購物','交通','日常','代購進貨','其他'];
 var _n=new Date(),ym=_n.getFullYear()+'-'+('0'+(_n.getMonth()+1)).slice(-2),ccF='all',ccat='餐飲';
@@ -196,15 +196,19 @@ var rm=ym;
 function entMo(x){if(x.mo)return x.mo;var m=(x.d||'').match(/^(\d+)\//);if(!m)return '';var n=new Date(),y=n.getFullYear();if(+m[1]>n.getMonth()+1)y--;return y+'-'+('0'+m[1]).slice(-2)}
 function entCat(x){return x.cat||(/留存 3%/.test(x.d||'')?'book':/留存 1%/.test(x.d||'')?'card':'')}
 function rmStat(){
- var L=S.log.filter(function(x){return x.a=='rmb'&&String(x.t).indexOf('入帳')==0&&(F.rmb=='all'||x.c==F.rmb)&&entMo(x)==rm});
- var s={card:0,book:0,other:0};L.forEach(function(x){var k=entCat(x)||'other';s[k]+=x.v});
- var t=r2(s.card+s.book+s.other);
- $('rml').textContent=rm.replace('-','年')+'月'+(F.rmb!='all'?'・'+cn('rmb',F.rmb):'');
+ var rb=A=='rmb',L=S.log.filter(function(x){return x.a==A&&String(x.t).indexOf('入帳')==0&&(F[A]=='all'||x.c==F[A])&&entMo(x)==rm});
+ var rows,t=0,exn=rb?'囤貨':'代購',ex=0,s={card:0,book:0,other:0};
+ if(rb){L.forEach(function(x){var k=entCat(x)||'other';s[k]+=x.v});rows=[['小卡',s.card,'--c2'],['書籍',s.book,'--c3']];if(s.other)rows.push(['未分類',s.other,'--ln'])}
+ else{rows=CH.twd.map(function(c,i){var v=0;L.forEach(function(x){if(x.c==c[0])v+=x.v});return [c[1],v,['--c2','--c3'][i]]})}
+ rows.forEach(function(r){t+=r[1]});t=r2(t);
+ S.log.forEach(function(x){if(x.a==A&&x.t=='支出・'+exn&&(F[A]=='all'||x.c==F[A])&&entMo(x)==rm)ex-=x.v});ex=r2(ex);
+ $('rh').textContent=rb?'每月入帳統計（小卡／書籍）與商品支出':'每月入帳統計（賣貨便／蝦皮）與代購支出';
+ $('rml').textContent=rm.replace('-','年')+'月'+(F[A]!='all'?'・'+cn(A,F[A]):'');
  function pc(v){return t>0?(v/t*100).toFixed(1):'0.0'}
- var h='<div style="color:var(--mu)">本月入帳總額（共 '+L.length+' 筆）</div><b style="font-size:26px">'+f2('rmb',t)+'</b>';
- h+='<div class="bar" style="margin:10px 0"><i style="width:'+pc(s.card)+'%;background:var(--c2)"></i><i style="width:'+pc(s.book)+'%;background:var(--c3)"></i><i style="width:'+pc(s.other)+'%;background:var(--ln)"></i></div>';
- [['小卡',s.card,'--c2'],['書籍',s.book,'--c3']].concat(s.other?[['未分類',s.other,'--ln']]:[]).forEach(function(r){
-  h+='<div class="cr"><span>'+r[0]+'</span><span class="cb"><i style="width:'+pc(r[1])+'%;background:var('+r[2]+')"></i></span><b>'+pc(r[1])+'%</b></div><div style="text-align:right;color:var(--mu);font-size:14px;margin:0 2px 6px">'+f2('rmb',r2(r[1]))+'</div>'});
+ var h='<div style="color:var(--mu)">本月入帳總額（共 '+L.length+' 筆）</div><b style="font-size:26px">'+f2(A,t)+'</b>';
+ h+='<div class="bar" style="margin:10px 0">'+rows.map(function(r){return '<i style="width:'+pc(r[1])+'%;background:var('+r[2]+')"></i>'}).join('')+'</div>';
+ rows.forEach(function(r){h+='<div class="cr"><span>'+r[0]+'</span><span class="cb"><i style="width:'+pc(r[1])+'%;background:var('+r[2]+')"></i></span><b>'+pc(r[1])+'%</b></div><div style="text-align:right;color:var(--mu);font-size:14px;margin:0 2px 6px">'+f2(A,r2(r[1]))+'</div>'});
+ h+='<div style="border-top:1px solid var(--ln);margin-top:8px;padding-top:10px;color:var(--mu)">本月花在'+(rb?'購買商品（從囤貨錢包支出）':'代購（從代購錢包支出）')+'</div><b style="font-size:22px">'+f2(A,ex)+'</b>';
  $('rbody').innerHTML=h}
 function smr(n){var p=rm.split('-'),d=new Date(+p[0],+p[1]-1+n,1);rm=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);render()}
 $('rmp').onclick=function(){smr(-1)};$('rmn').onclick=function(){smr(1)};
