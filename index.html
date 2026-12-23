@@ -197,18 +197,18 @@ function entMo(x){if(x.mo)return x.mo;var m=(x.d||'').match(/^(\d+)\//);if(!m)re
 function entCat(x){return x.cat||(/留存 3%/.test(x.d||'')?'book':/留存 1%/.test(x.d||'')?'card':'')}
 function rmStat(){
  var rb=A=='rmb',L=S.log.filter(function(x){return x.a==A&&String(x.t).indexOf('入帳')==0&&(F[A]=='all'||x.c==F[A])&&entMo(x)==rm});
- var rows,t=0,exn=rb?'囤貨':'代購',ex=0,s={card:0,book:0,other:0};
+ var rows,t=0,exn=rb?['活存','囤貨']:['代購'],ex=0,s={card:0,book:0,other:0};
  if(rb){L.forEach(function(x){var k=entCat(x)||'other';s[k]+=x.v});rows=[['小卡',s.card,'--c2'],['書籍',s.book,'--c3']];if(s.other)rows.push(['未分類',s.other,'--ln'])}
  else{rows=CH.twd.map(function(c,i){var v=0;L.forEach(function(x){if(x.c==c[0])v+=x.v});return [c[1],v,['--c2','--c3'][i]]})}
  rows.forEach(function(r){t+=r[1]});t=r2(t);
- S.log.forEach(function(x){if(x.a==A&&x.t=='支出・'+exn&&(F[A]=='all'||x.c==F[A])&&entMo(x)==rm)ex-=x.v});ex=r2(ex);
+ S.log.forEach(function(x){if(x.a==A&&exn.some(function(n){return x.t=='支出・'+n})&&(F[A]=='all'||x.c==F[A])&&entMo(x)==rm)ex-=x.v});ex=r2(ex);
  $('rh').textContent=rb?'每月入帳統計（小卡／書籍）與商品支出':'每月入帳統計（賣貨便／蝦皮）與代購支出';
  $('rml').textContent=rm.replace('-','年')+'月'+(F[A]!='all'?'・'+cn(A,F[A]):'');
  function pc(v){return t>0?(v/t*100).toFixed(1):'0.0'}
  var h='<div style="color:var(--mu)">本月入帳總額（共 '+L.length+' 筆）</div><b style="font-size:26px">'+f2(A,t)+'</b>';
  h+='<div class="bar" style="margin:10px 0">'+rows.map(function(r){return '<i style="width:'+pc(r[1])+'%;background:var('+r[2]+')"></i>'}).join('')+'</div>';
  rows.forEach(function(r){h+='<div class="cr"><span>'+r[0]+'</span><span class="cb"><i style="width:'+pc(r[1])+'%;background:var('+r[2]+')"></i></span><b>'+pc(r[1])+'%</b></div><div style="text-align:right;color:var(--mu);font-size:14px;margin:0 2px 6px">'+f2(A,r2(r[1]))+'</div>'});
- h+='<div style="border-top:1px solid var(--ln);margin-top:8px;padding-top:10px;color:var(--mu)">本月花在'+(rb?'購買商品（從囤貨錢包支出）':'代購（從代購錢包支出）')+'</div><b style="font-size:22px">'+f2(A,ex)+'</b>';
+ h+='<div style="border-top:1px solid var(--ln);margin-top:8px;padding-top:10px;color:var(--mu)">本月花在'+(rb?'購買商品（活存＋囤貨錢包支出）':'代購（從代購錢包支出）')+'</div><b style="font-size:22px">'+f2(A,ex)+'</b>';
  $('rbody').innerHTML=h}
 function smr(n){var p=rm.split('-'),d=new Date(+p[0],+p[1]-1+n,1);rm=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);render()}
 $('rmp').onclick=function(){smr(-1)};$('rmn').onclick=function(){smr(1)};
